@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0d0f12">
+<title>Euro ⇄ Kronen</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0d0f12;
+    --card:#161a20;
+    --card-2:#1d232b;
+    --line:#2a313b;
+    --text:#eef1f4;
+    --muted:#8b96a5;
+    --accent:#ffb454;   /* DKK - warm */
+    --accent-2:#5ad1e6; /* EUR - cool */
+    --good:#6fcf97;
+    --radius:18px;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{height:100%;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:'DM Mono', monospace;
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+    padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0);
+    display:flex;
+    flex-direction:column;
+  }
+  header{
+    padding:28px 20px 12px;
+    text-align:center;
+  }
+  h1{
+    font-family:'Syne', sans-serif;
+    font-weight:800;
+    font-size:1.6rem;
+    letter-spacing:0.5px;
+  }
+  h1 span{color:var(--accent);}
+  .subtitle{
+    color:var(--muted);
+    font-size:0.78rem;
+    margin-top:6px;
+    letter-spacing:0.5px;
+  }
+  main{
+    flex:1;
+    padding:8px 16px 24px;
+    max-width:520px;
+    width:100%;
+    margin:0 auto;
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+  }
+  .rate-bar{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:14px 18px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    font-size:0.85rem;
+  }
+  .rate-bar .rate-value{
+    font-family:'Syne', sans-serif;
+    font-weight:800;
+    font-size:1.05rem;
+    color:var(--accent);
+  }
+  .rate-bar .updated{
+    color:var(--muted);
+    font-size:0.7rem;
+  }
+  .converter{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:20px;
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+  }
+  .field{
+    background:var(--card-2);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:14px 16px;
+    display:flex;
+    align-items:center;
+    gap:12px;
+  }
+  .field label{
+    font-family:'Syne', sans-serif;
+    font-weight:800;
+    font-size:0.85rem;
+    color:var(--muted);
+    width:48px;
+    flex-shrink:0;
+  }
+  .field input{
+    flex:1;
+    background:transparent;
+    border:none;
+    outline:none;
+    color:var(--text);
+    font-family:'DM Mono', monospace;
+    font-size:1.4rem;
+    font-weight:500;
+    text-align:right;
+    min-width:0;
+  }
+  .field .cur{
+    font-family:'Syne', sans-serif;
+    font-weight:800;
+    font-size:0.95rem;
+    color:var(--text);
+    width:50px;
+    text-align:right;
+    flex-shrink:0;
+  }
+  .field.eur .cur{color:var(--accent-2);}
+  .field.dkk .cur{color:var(--accent);}
+
+  .swap-row{
+    display:flex;
+    justify-content:center;
+    margin:-4px 0;
+  }
+  .swap-btn{
+    width:42px; height:42px;
+    border-radius:50%;
+    background:var(--card-2);
+    border:1px solid var(--line);
+    color:var(--text);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    cursor:pointer;
+    transition:transform 0.2s ease, background 0.2s ease;
+    font-size:1.1rem;
+  }
+  .swap-btn:active{
+    transform:rotate(180deg) scale(0.92);
+    background:var(--card);
+  }
+
+  .status{
+    text-align:center;
+    font-size:0.72rem;
+    color:var(--muted);
+    min-height:1.2em;
+  }
+  .status.error{color:#e88080;}
+  .status.ok{color:var(--good);}
+
+  .currency-select{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:16px 18px;
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+  }
+  .currency-select .label{
+    font-family:'Syne', sans-serif;
+    font-weight:600;
+    font-size:0.78rem;
+    color:var(--muted);
+    text-transform:uppercase;
+    letter-spacing:1px;
+  }
+  .currency-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill, minmax(64px, 1fr));
+    gap:8px;
+  }
+  .currency-chip{
+    background:var(--card-2);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:10px 6px;
+    text-align:center;
+    font-family:'Syne', sans-serif;
+    font-weight:600;
+    font-size:0.82rem;
+    cursor:pointer;
+    color:var(--muted);
+    transition:all 0.15s ease;
+    user-select:none;
+  }
+  .currency-chip.active{
+    background:var(--accent);
+    color:#1a1304;
+    border-color:var(--accent);
+  }
+  .reload-btn{
+    background:var(--card-2);
+    border:1px solid var(--line);
+    color:var(--text);
+    border-radius:12px;
+    padding:12px;
+    font-family:'Syne', sans-serif;
+    font-weight:600;
+    font-size:0.85rem;
+    cursor:pointer;
+    text-align:center;
+  }
+  .reload-btn:active{background:var(--card);}
+
+  footer{
+    text-align:center;
+    color:var(--muted);
+    font-size:0.68rem;
+    padding:14px 20px 24px;
+  }
+  footer a{color:var(--accent-2); text-decoration:none;}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Euro <span>⇄</span> Kronen</h1>
+  <div class="subtitle">Aktuelle Wechselkurse (EZB) · Live</div>
+</header>
+
+<main>
+
+  <div class="rate-bar">
+    <div>
+      <div id="rateLabel">1 EUR = ... DKK</div>
+      <div class="updated" id="updated">wird geladen…</div>
+    </div>
+    <div class="rate-value" id="rateValue">–</div>
+  </div>
+
+  <div class="converter">
+    <div class="field eur">
+      <label for="eurInput">EUR</label>
+      <input type="number" id="eurInput" inputmode="decimal" placeholder="0,00" step="0.01">
+      <div class="cur">€</div>
+    </div>
+
+    <div class="swap-row">
+      <div class="swap-btn" id="swapBtn" title="Tauschen">⇄</div>
+    </div>
+
+    <div class="field dkk">
+      <label for="dkkInput">DKK</label>
+      <input type="number" id="dkkInput" inputmode="decimal" placeholder="0,00" step="0.01">
+      <div class="cur">kr</div>
+    </div>
+
+    <div class="status" id="status"></div>
+  </div>
+
+  <div class="currency-select">
+    <div class="label">Weitere Währung hinzufügen</div>
+    <div class="currency-grid" id="currencyGrid"></div>
+  </div>
+
+  <div class="reload-btn" id="reloadBtn">Kurse aktualisieren</div>
+
+</main>
+
+<footer>
+  Kursquelle: <a href="https://www.frankfurter.app" target="_blank">frankfurter.app</a> (EZB-Referenzkurse, werktags ca. 16:00 Uhr aktualisiert)
+</footer>
+
+<script>
+  const EUR_INPUT = document.getElementById('eurInput');
+  const DKK_INPUT = document.getElementById('dkkInput');
+  const RATE_VALUE = document.getElementById('rateValue');
+  const RATE_LABEL = document.getElementById('rateLabel');
+  const UPDATED = document.getElementById('updated');
+  const STATUS = document.getElementById('status');
+  const SWAP_BTN = document.getElementById('swapBtn');
+  const RELOAD_BTN = document.getElementById('reloadBtn');
+  const CURRENCY_GRID = document.getElementById('currencyGrid');
+
+  const CACHE_KEY = 'eurdkk_rate_cache_v1';
+  const SECOND_CUR_KEY = 'eurdkk_second_currency';
+
+  // Beliebte Zusatzwährungen
+  const EXTRA_CURRENCIES = ['USD','GBP','CHF','SEK','NOK','PLN','CZK'];
+
+  let rate = null;        // 1 EUR = rate DKK
+  let secondCurrency = localStorage.getItem(SECOND_CUR_KEY) || null;
+  let secondRate = null;  // 1 EUR = secondRate <secondCurrency>
+  let lastDirection = 'eur'; // welches Feld zuletzt bearbeitet wurde
+
+  function fmt(num){
+    if(isNaN(num)) return '';
+    return num.toLocaleString('de-DE', {minimumFractionDigits:2, maximumFractionDigits:2});
+  }
+
+  function parseInput(val){
+    if(val === '' || val === null) return NaN;
+    return parseFloat(val.toString().replace(',', '.'));
+  }
+
+  function recalc(){
+    if(rate === null) return;
+    if(lastDirection === 'eur'){
+      const eur = parseInput(EUR_INPUT.value);
+      if(!isNaN(eur)){
+        DKK_INPUT.value = (eur * rate).toFixed(2).replace('.', ',');
+      } else {
+        DKK_INPUT.value = '';
+      }
+    } else {
+      const dkk = parseInput(DKK_INPUT.value);
+      if(!isNaN(dkk)){
+        EUR_INPUT.value = (dkk / rate).toFixed(2).replace('.', ',');
+      } else {
+        EUR_INPUT.value = '';
+      }
+    }
+  }
+
+  EUR_INPUT.addEventListener('input', () => {
+    lastDirection = 'eur';
+    recalc();
+  });
+  DKK_INPUT.addEventListener('input', () => {
+    lastDirection = 'dkk';
+    recalc();
+  });
+
+  SWAP_BTN.addEventListener('click', () => {
+    // Tauscht nur die Eingaberichtung / Fokus, Werte bleiben konsistent.
+    lastDirection = lastDirection === 'eur' ? 'dkk' : 'eur';
+    if(lastDirection === 'eur'){
+      EUR_INPUT.focus();
+    } else {
+      DKK_INPUT.focus();
+    }
+    recalc();
+  });
+
+  function setStatus(msg, type){
+    STATUS.textContent = msg;
+    STATUS.className = 'status' + (type ? ' ' + type : '');
+  }
+
+  function saveCache(data){
+    localStorage.setItem(CACHE_KEY, JSON.stringify({data, ts: Date.now()}));
+  }
+
+  function loadCache(){
+    try{
+      const raw = localStorage.getItem(CACHE_KEY);
+      if(!raw) return null;
+      return JSON.parse(raw);
+    } catch(e){ return null; }
+  }
+
+  function applyRateData(data){
+    rate = data.rates.DKK;
+    RATE_VALUE.textContent = rate.toFixed(4).replace('.', ',');
+    RATE_LABEL.textContent = `1 EUR = ${rate.toFixed(4).replace('.', ',')} DKK`;
+    const d = new Date(data.date);
+    UPDATED.textContent = 'Kurs vom ' + d.toLocaleDateString('de-DE');
+    if(secondCurrency && data.rates[secondCurrency]){
+      secondRate = data.rates[secondCurrency];
+    }
+    recalc();
+  }
+
+  async function fetchRates(){
+    setStatus('Lade aktuelle Kurse…', '');
+    try{
+      const symbols = ['DKK', ...EXTRA_CURRENCIES].join(',');
+      const res = await fetch(`https://api.frankfurter.app/latest?from=EUR&to=${symbols}`);
+      if(!res.ok) throw new Error('Netzwerkfehler');
+      const data = await res.json();
+      if(!data.rates || !data.rates.DKK) throw new Error('Keine DKK-Daten erhalten');
+      applyRateData(data);
+      saveCache(data);
+      setStatus('Kurse aktuell geladen ✓', 'ok');
+      setTimeout(() => setStatus('', ''), 3000);
+    } catch(err){
+      const cached = loadCache();
+      if(cached){
+        applyRateData(cached.data);
+        const age = Math.round((Date.now() - cached.ts) / 3600000);
+        setStatus(`Offline – zeige gespeicherten Kurs (vor ca. ${age} Std.)`, 'error');
+      } else {
+        setStatus('Kurs konnte nicht geladen werden. Bitte Internetverbindung prüfen.', 'error');
+      }
+    }
+  }
+
+  RELOAD_BTN.addEventListener('click', fetchRates);
+
+  // Zusatzwährungen-Chips
+  function renderCurrencyGrid(){
+    CURRENCY_GRID.innerHTML = '';
+    EXTRA_CURRENCIES.forEach(cur => {
+      const chip = document.createElement('div');
+      chip.className = 'currency-chip' + (cur === secondCurrency ? ' active' : '');
+      chip.textContent = cur;
+      chip.addEventListener('click', () => {
+        secondCurrency = (secondCurrency === cur) ? null : cur;
+        localStorage.setItem(SECOND_CUR_KEY, secondCurrency || '');
+        renderCurrencyGrid();
+        if(secondCurrency){
+          setStatus(`${secondCurrency}-Umrechnung folgt in einer späteren Version – Kurs wird bereits geladen.`, '');
+          setTimeout(() => setStatus('', ''), 4000);
+        }
+      });
+      CURRENCY_GRID.appendChild(chip);
+    });
+  }
+
+  renderCurrencyGrid();
+  fetchRates();
+
+  // PWA Service Worker
+  if('serviceWorker' in navigator){
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js').catch(()=>{});
+    });
+  }
+</script>
+
+</body>
+</html>
